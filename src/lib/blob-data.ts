@@ -85,6 +85,8 @@ export interface ContactMessage {
   email: string;
   message: string;
   createdAt: string;
+  /** Set from the admin; unread when missing. */
+  read?: boolean;
 }
 
 const MESSAGES_KEY = 'messages';

@@ -1,8 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ImageOrderer } from '@/components/admin/ImageOrderer';
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { Section, Field, CardImagePicker } from '@/components/admin/FormParts';
+import { useAdminLang } from '@/lib/admin-i18n';
 
 type LT = { en: string; he: string };
 const emptyLT: LT = { en: '', he: '' };
@@ -41,14 +44,16 @@ interface ProjectMeta {
 
 export default function EditProjectPage({ params }: { params: Promise<{ slug: string }> }) {
   const router = useRouter();
+  const { t } = useAdminLang();
   const [slug, setSlug] = useState<string>('');
   const [formData, setFormData] = useState<ProjectMeta | null>(null);
+  const initial = useRef<string>('');
   const [toolInput, setToolInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [error, setError] = useState('');
-  const [cloudinaryImages, setCloudinaryImages] = useState<Array<{ url: string; publicId: string; resourceType?: string; caption?: string }>>([]);
-  const [galleryError, setGalleryError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     params.then((p) => {
@@ -64,57 +69,55 @@ export default function EditProjectPage({ params }: { params: Promise<{ slug: st
       if (!res.ok) throw new Error('Failed to fetch project');
       const data = await res.json();
       setFormData(data);
-    } catch (err) {
-      setError('Failed to load project');
+      initial.current = JSON.stringify(data);
+    } catch {
+      setError(t('notFound'));
     } finally {
       setLoading(false);
     }
   };
 
-  // Fetch Cloudinary images (and videos) for the picker whenever the tag changes
-  useEffect(() => {
-    if (!formData || !formData.cloudinaryTag) { setCloudinaryImages([]); return; }
-    (async () => {
-      try {
-        const res = await fetch(`/api/gallery/${encodeURIComponent(formData.cloudinaryTag || '')}?fresh=1`);
-        const data = await res.json();
-        setCloudinaryImages(data.images || []);
-        setGalleryError(res.ok ? '' : data.detail || data.error || 'Cloudinary did not respond');
-      } catch {
-        setCloudinaryImages([]);
-        setGalleryError('Could not reach the gallery API');
-      }
-    })();
-  }, [formData?.cloudinaryTag]);
+  const dirty = !!formData && JSON.stringify(formData) !== initial.current;
 
-  const handleMainImageSelect = (url: string) => {
-    if (!formData) return;
-    setFormData({ ...formData, image: url, mainImageUrl: url });
+  // Warn before closing the tab or following a link with unsaved changes.
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  const update = (patch: Partial<ProjectMeta>) => {
+    setJustSaved(false);
+    setFormData((prev) => (prev ? { ...prev, ...patch } : prev));
   };
+
+  const handleMainImageSelect = (url: string) => update({ image: url, mainImageUrl: url });
 
   const addTool = () => {
     if (!formData) return;
     const trimmed = toolInput.trim();
     const currentTools = formData.tools || [];
     if (trimmed && !currentTools.includes(trimmed)) {
-      setFormData({ ...formData, tools: [...currentTools, trimmed] });
+      update({ tools: [...currentTools, trimmed] });
       setToolInput('');
     }
   };
 
   const removeTool = (index: number) => {
     if (!formData) return;
-    setFormData({ ...formData, tools: (formData.tools || []).filter((_, i) => i !== index) });
+    update({ tools: (formData.tools || []).filter((_, i) => i !== index) });
   };
 
-  // ---------- case study helpers ----------
-  const setLT = (key: 'tags', lang: 'en' | 'he', value: string) => {
+  const setLT = (key: 'tags' | 'subtitle' | 'award' | 'role' | 'externalLabel', lang: 'en' | 'he', value: string) => {
     if (!formData) return;
-    setFormData({ ...formData, [key]: { ...(formData[key] || emptyLT), [lang]: value } });
+    update({ [key]: { ...(formData[key] || emptyLT), [lang]: value } } as Partial<ProjectMeta>);
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async (andClose: boolean) => {
     if (!formData) return;
     setSaving(true);
     setError('');
@@ -127,136 +130,153 @@ export default function EditProjectPage({ params }: { params: Promise<{ slug: st
         body: JSON.stringify({ ...formData, blocks: undefined, pageStyle: undefined }),
       });
       if (!res.ok) throw new Error('Failed to update project');
-      router.push('/admin');
-    } catch (err) {
-      setError('Failed to update project');
+      initial.current = JSON.stringify(formData);
+      setJustSaved(true);
+      if (andClose) router.push('/admin');
+    } catch {
+      setError(t('updateFailed'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Are you sure you want to delete "${formData?.title.en}"?`)) return;
     try {
       const res = await fetch(`/api/admin/projects/${slug}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete project');
+      initial.current = JSON.stringify(formData); // nothing left to lose
       router.push('/admin');
-    } catch (err) {
-      setError('Failed to delete project');
+    } catch {
+      setError(t('deleteFailed'));
+    } finally {
+      setConfirmDelete(false);
     }
   };
 
-  if (loading) return <div className="p-8">Loading...</div>;
-  if (!formData) return <div className="p-8">Project not found</div>;
+  if (loading) return <div className="p-8">{t('loading')}</div>;
+  if (!formData) return <div className="p-8">{error || t('notFound')}</div>;
 
   return (
-    <div className="max-w-2xl mx-auto p-8">
-      <a href="/admin" className="text-ink-secondary hover:text-ink mb-6 block">← Back to Dashboard</a>
-      <h1 className="text-4xl font-bold mb-8">Edit {formData.title.en}</h1>
+    <div className="max-w-2xl mx-auto px-4 md:px-8 pt-8 pb-32">
+      <a href="/admin" className="text-ink-secondary hover:text-ink mb-5 block text-sm">{t('backToDashboard')}</a>
+      <h1 className="font-display text-3xl md:text-4xl mb-8">
+        {t('edit_')} {formData.title.en}
+      </h1>
 
-      {error && <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">{error}</div>}
+      {error && <div className="bg-red-50 border border-red-300 text-red-700 px-4 py-3 rounded-lg mb-6 text-sm">{error}</div>}
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* PUBLISH */}
-        <div className="border-2 border-purple-400 bg-purple-50 p-4 rounded">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(false);
+        }}
+        className="space-y-6"
+      >
+        {/* VISIBILITY */}
+        <Section title={t('secVisibility')}>
           <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" checked={!!formData.isPublished} onChange={(e) => setFormData({ ...formData, isPublished: e.target.checked })} className="w-5 h-5" />
-            <span className="font-medium">{formData.isPublished ? '✅ Published' : '❌ Draft'}</span>
-          </label>
-        </div>
-
-        {galleryError && (
-          <div className="border-2 border-red-400 bg-red-50 text-red-800 p-4 rounded text-sm">
-            <strong>Images could not be loaded from Cloudinary.</strong> Your images are safe; this is usually Cloudinary&apos;s hourly request limit and clears by itself within the hour. Avoid saving image order or sizes until the images are back.
-            <div className="mt-1 text-xs opacity-80">Cloudinary said: {galleryError}</div>
-          </div>
-        )}
-
-        {/* CASE STUDY */}
-        <div className="border-2 border-blue-400 bg-blue-50 p-4 rounded space-y-4">
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" checked={!!formData.caseStudy} onChange={(e) => setFormData({ ...formData, caseStudy: e.target.checked })} className="w-5 h-5" />
-            <span className="font-medium">Case study (shows on the Work page)</span>
-          </label>
-          <p className="text-xs text-ink-muted">
-            {formData.caseStudy
-              ? 'The page is built in the layout editor from blocks: text, images, numbers, links. Gallery order and carousel settings below do not apply.'
-              : 'Unticked projects appear under Illustration as a gallery (grid or carousel). Set the image order below.'}
-          </p>
-
-          {formData.caseStudy && (
-            <>
-              <a
-                href={`/admin/projects/${slug}/design`}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded bg-[#0030F6] text-white text-sm font-semibold no-underline"
-              >
-                Open the page layout editor (Design) →
-              </a>
-              <p className="text-xs text-ink-muted">Save this form first if you changed anything here, then open the editor.</p>
-
-              <div>
-                <h4 className="text-sm font-bold mb-2">Tags under the title (comma separated)</h4>
-                <input type="text" placeholder="Branding, Pin design, Typography" value={formData.tags?.en || ''} onChange={(e) => setLT('tags', 'en', e.target.value)} className="w-full p-2 border rounded mb-2 bg-white" />
-                <input type="text" dir="rtl" placeholder="מיתוג, עיצוב סיכה, טיפוגרפיה" value={formData.tags?.he || ''} onChange={(e) => setLT('tags', 'he', e.target.value)} className="w-full p-2 border rounded bg-white" />
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* TITLE */}
-        <div>
-          <h3 className="font-bold mb-3">Title</h3>
-          <input type="text" placeholder="Title (English)" value={formData.title.en} onChange={(e) => setFormData({ ...formData, title: { ...formData.title, en: e.target.value } })} className="w-full p-2 border rounded mb-2" />
-          <input type="text" placeholder="Title (Hebrew)" value={formData.title.he} onChange={(e) => setFormData({ ...formData, title: { ...formData.title, he: e.target.value } })} className="w-full p-2 border rounded" />
-        </div>
-
-        {/* GALLERY: tag + picker + reorder */}
-        <div className="border border-border p-4 rounded">
-          <h3 className="font-bold mb-3">{formData.caseStudy ? 'Images & Video' : 'Gallery Images & Video'}</h3>
-          <label className="block text-sm font-medium mb-1">Cloudinary Tag</label>
-          <input type="text" placeholder="e.g. nili" value={formData.cloudinaryTag || ''} onChange={(e) => setFormData({ ...formData, cloudinaryTag: e.target.value })} className="w-full p-2 border rounded mb-2" />
-          <p className="text-xs text-ink-muted mb-3">
-            {formData.caseStudy
-              ? 'Tag images and videos in Cloudinary with this name. They appear in the layout editor, ready to place on the page.'
-              : 'Tag images AND videos in Cloudinary with this name — both appear in the gallery automatically.'}
-          </p>
-
-          {/* DISPLAY MODE: grid (default) or carousel — galleries only */}
-          {!formData.caseStudy && (<label className="flex items-center gap-3 mb-3 p-2 rounded bg-surface cursor-pointer">
             <input
               type="checkbox"
-              checked={formData.displayMode === 'carousel'}
-              onChange={(e) => setFormData({ ...formData, displayMode: e.target.checked ? 'carousel' : 'grid' })}
-              className="w-5 h-5"
+              checked={!!formData.isPublished}
+              onChange={(e) => update({ isPublished: e.target.checked })}
+              className="w-5 h-5 accent-[#0030F6]"
             />
-            <span className="text-sm">
-              <span className="font-medium">Display as carousel</span>
-              <span className="text-ink-muted"> — one image at a time with thumbnails (default is a grid gallery)</span>
-            </span>
-          </label>)}
+            <span className="font-medium">{formData.isPublished ? t('publishedLabel') : t('draftLabel')}</span>
+          </label>
 
-          {/* Main/preview image picker */}
-          {cloudinaryImages.length > 0 && (
-            <div className="border-2 border-green-400 bg-green-50 p-3 rounded mb-3">
-              <p className="text-sm font-medium text-green-700 mb-2">📷 Select Card Preview Image</p>
-              <div className="grid grid-cols-4 gap-2">
-                {cloudinaryImages.filter((m) => m.resourceType !== 'video').map((img, idx) => {
-                  const isSelected = formData.image === img.url || formData.mainImageUrl === img.url;
-                  return (
-                    <div key={idx} className="relative">
-                      <img src={img.url} alt="" onClick={() => handleMainImageSelect(img.url)} className={`w-full aspect-square object-cover rounded border-2 cursor-pointer ${isSelected ? 'border-green-600 ring-2 ring-green-400' : 'border-gray-300 hover:border-green-500'}`} />
-                      {isSelected && <div className="absolute top-1 right-1 bg-green-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs">★</div>}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          <div className="border-t border-border pt-5 space-y-4">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!formData.caseStudy}
+                onChange={(e) => update({ caseStudy: e.target.checked })}
+                className="w-5 h-5 accent-[#0030F6]"
+              />
+              <span className="font-medium">{t('caseStudyLabel')}</span>
+            </label>
+            <p className="text-xs text-ink-muted">{formData.caseStudy ? t('caseStudyOn') : t('caseStudyOff')}</p>
+
+            {formData.caseStudy && (
+              <>
+                <div>
+                  <a href={`/admin/projects/${slug}/design`} className="admin-btn-primary no-underline">
+                    {t('openDesign')}
+                  </a>
+                  <p className="text-xs text-ink-muted mt-2">{t('saveFirstHint')}</p>
+                </div>
+
+                <Field label={t('tagsTitle')}>
+                  <input type="text" dir="ltr" placeholder="Branding, Pin design, Typography" value={formData.tags?.en || ''} onChange={(e) => setLT('tags', 'en', e.target.value)} className="admin-input mb-2" />
+                  <input type="text" dir="rtl" placeholder="מיתוג, עיצוב סיכה, טיפוגרפיה" value={formData.tags?.he || ''} onChange={(e) => setLT('tags', 'he', e.target.value)} className="admin-input" />
+                </Field>
+              </>
+            )}
+          </div>
+        </Section>
+
+        {/* TITLES & TEXT */}
+        <Section title={t('secTexts')}>
+          <Field label={t('titleLabel')}>
+            <input type="text" dir="ltr" placeholder="Title (English)" value={formData.title.en} onChange={(e) => update({ title: { ...formData.title, en: e.target.value } })} className="admin-input mb-2" />
+            <input type="text" dir="rtl" placeholder="כותרת (עברית)" value={formData.title.he} onChange={(e) => update({ title: { ...formData.title, he: e.target.value } })} className="admin-input" />
+          </Field>
+
+          <Field label={t('subtitleLabel')}>
+            <input type="text" dir="ltr" placeholder="Subtitle (English)" value={formData.subtitle?.en || ''} onChange={(e) => setLT('subtitle', 'en', e.target.value)} className="admin-input mb-2" />
+            <input type="text" dir="rtl" placeholder="כותרת משנה (עברית)" value={formData.subtitle?.he || ''} onChange={(e) => setLT('subtitle', 'he', e.target.value)} className="admin-input" />
+          </Field>
+
+          <Field label={t('awardLabel')} hint={t('awardHint')}>
+            <input type="text" dir="ltr" placeholder="1st prize, Piece of History competition" value={formData.award?.en || ''} onChange={(e) => setLT('award', 'en', e.target.value)} className="admin-input mb-2" />
+            <input type="text" dir="rtl" placeholder="מקום ראשון בתחרות פיסת היסטוריה" value={formData.award?.he || ''} onChange={(e) => setLT('award', 'he', e.target.value)} className="admin-input" />
+          </Field>
+
+          <Field label={t('descriptionLabel')} hint={formData.caseStudy ? t('descriptionHintCase') : t('descriptionHintGallery')}>
+            <textarea dir="ltr" placeholder="Description (English)" value={formData.description.en} onChange={(e) => update({ description: { ...formData.description, en: e.target.value } })} className="admin-input mb-2" rows={6} />
+            <textarea dir="rtl" placeholder="תיאור (עברית)" value={formData.description.he} onChange={(e) => update({ description: { ...formData.description, he: e.target.value } })} className="admin-input" rows={6} />
+          </Field>
+
+          <Field label={t('roleLabel')}>
+            <input type="text" dir="ltr" placeholder="Role (English)" value={formData.role?.en || ''} onChange={(e) => setLT('role', 'en', e.target.value)} className="admin-input mb-2" />
+            <input type="text" dir="rtl" placeholder="תפקיד (עברית)" value={formData.role?.he || ''} onChange={(e) => setLT('role', 'he', e.target.value)} className="admin-input" />
+          </Field>
+        </Section>
+
+        {/* IMAGES */}
+        <Section title={t('secImages')}>
+          <Field label={t('cloudinaryTag')} hint={formData.caseStudy ? t('cloudinaryHintCase') : t('cloudinaryHintGallery')}>
+            <input type="text" dir="ltr" placeholder="e.g. nili" value={formData.cloudinaryTag || ''} onChange={(e) => update({ cloudinaryTag: e.target.value })} className="admin-input" />
+          </Field>
+
+          {/* DISPLAY MODE: grid (default) or carousel — galleries only */}
+          {!formData.caseStudy && (
+            <label className="flex items-center gap-3 p-3 rounded-lg bg-canvas border border-border cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.displayMode === 'carousel'}
+                onChange={(e) => update({ displayMode: e.target.checked ? 'carousel' : 'grid' })}
+                className="w-5 h-5 accent-[#0030F6]"
+              />
+              <span className="text-sm">
+                <span className="font-medium">{t('carousel')}</span>
+                <span className="text-ink-muted">{t('carouselHint')}</span>
+              </span>
+            </label>
+          )}
+
+          {/* Card image picker: only images that actually load, larger previews */}
+          {formData.cloudinaryTag && (
+            <CardImagePicker
+              tag={formData.cloudinaryTag}
+              selectedUrl={formData.image || formData.mainImageUrl}
+              onSelect={handleMainImageSelect}
+            />
           )}
 
           {/* Reorder + choose which images to show — galleries only; block pages place each image themselves */}
           {formData.cloudinaryTag && !formData.caseStudy && (
-            <div className="border border-border rounded p-3 bg-white">
-              <h4 className="text-sm font-medium mb-3">Reorder & Choose Gallery Images</h4>
+            <div className="border border-border rounded-lg p-3 bg-white">
+              <h3 className="text-sm font-medium mb-3">{t('reorderGallery')}</h3>
               <ImageOrderer
                 tag={formData.cloudinaryTag}
                 currentOrder={formData.imageOrder || ''}
@@ -267,75 +287,92 @@ export default function EditProjectPage({ params }: { params: Promise<{ slug: st
               />
             </div>
           )}
-        </div>
+        </Section>
 
-        {/* SUBTITLE */}
-        <div>
-          <h3 className="font-bold mb-3">Subtitle (Optional)</h3>
-          <input type="text" placeholder="Subtitle (English)" value={formData.subtitle?.en || ''} onChange={(e) => setFormData({ ...formData, subtitle: { ...formData.subtitle || { en: '', he: '' }, en: e.target.value } })} className="w-full p-2 border rounded mb-2" />
-          <input type="text" dir="rtl" placeholder="Subtitle (Hebrew)" value={formData.subtitle?.he || ''} onChange={(e) => setFormData({ ...formData, subtitle: { ...formData.subtitle || { en: '', he: '' }, he: e.target.value } })} className="w-full p-2 border rounded" />
-
-          <h3 className="font-bold mb-1 mt-5">Award / highlight tag (Optional)</h3>
-          <p className="text-xs text-ink-muted mb-2">The blue tag under the title, and on the project card on the Work page. Leave empty to hide.</p>
-          <input type="text" placeholder="1st prize, Piece of History competition" value={formData.award?.en || ''} onChange={(e) => setFormData({ ...formData, award: { ...(formData.award || { en: '', he: '' }), en: e.target.value } })} className="w-full p-2 border rounded mb-2" />
-          <input type="text" dir="rtl" placeholder="מקום ראשון בתחרות פיסת היסטוריה" value={formData.award?.he || ''} onChange={(e) => setFormData({ ...formData, award: { ...(formData.award || { en: '', he: '' }), he: e.target.value } })} className="w-full p-2 border rounded" />
-        </div>
-
-        {/* DESCRIPTION */}
-        <div>
-          <h3 className="font-bold mb-1">Description</h3>
-          <p className="text-xs text-ink-muted mb-2">
-            {formData.caseStudy
-              ? 'Short summary of the project, used for search engines and link previews. The page text itself is written in the layout editor.'
-              : 'Leave an empty line between paragraphs.'}
-          </p>
-          <textarea placeholder="Description (English)" value={formData.description.en} onChange={(e) => setFormData({ ...formData, description: { ...formData.description, en: e.target.value } })} className="w-full p-2 border rounded mb-2" rows={6} />
-          <textarea dir="rtl" placeholder="Description (Hebrew)" value={formData.description.he} onChange={(e) => setFormData({ ...formData, description: { ...formData.description, he: e.target.value } })} className="w-full p-2 border rounded" rows={6} />
-        </div>
-
-        {/* ROLE */}
-        <div>
-          <h3 className="font-bold mb-3">Role (Optional)</h3>
-          <input type="text" placeholder="Role (English)" value={formData.role?.en || ''} onChange={(e) => setFormData({ ...formData, role: { ...formData.role || { en: '', he: '' }, en: e.target.value } })} className="w-full p-2 border rounded mb-2" />
-          <input type="text" placeholder="Role (Hebrew)" value={formData.role?.he || ''} onChange={(e) => setFormData({ ...formData, role: { ...formData.role || { en: '', he: '' }, he: e.target.value } })} className="w-full p-2 border rounded" />
-        </div>
-
-        {/* TOOLS */}
-        <div>
-          <h3 className="font-bold mb-3">Tools</h3>
-          <div className="flex gap-2 mb-2">
-            <input type="text" placeholder="Add a tool..." value={toolInput} onChange={(e) => setToolInput(e.target.value)} onKeyPress={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTool(); } }} className="flex-1 p-2 border rounded" />
-            <button type="button" onClick={addTool} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Add</button>
-          </div>
-          {formData.tools && formData.tools.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {formData.tools.map((tool, idx) => (
-                <span key={idx} className="bg-gray-200 px-3 py-1 rounded text-sm flex items-center gap-2">
-                  {tool}
-                  <button type="button" onClick={() => removeTool(idx)} className="text-red-600 hover:text-red-800 font-bold">×</button>
-                </span>
-              ))}
+        {/* DETAILS */}
+        <Section title={t('secDetails')}>
+          <Field label={t('toolsLabel')}>
+            <div className="flex gap-2 mb-2">
+              <input
+                type="text"
+                placeholder={t('addToolPlaceholder')}
+                value={toolInput}
+                onChange={(e) => setToolInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addTool();
+                  }
+                }}
+                className="admin-input flex-1"
+              />
+              <button type="button" onClick={addTool} className="admin-btn-dark">{t('add')}</button>
             </div>
-          )}
+            {formData.tools && formData.tools.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {formData.tools.map((tool, idx) => (
+                  <span key={idx} className="bg-canvas border border-border px-3 py-1 rounded-full text-sm flex items-center gap-2">
+                    {tool}
+                    <button type="button" onClick={() => removeTool(idx)} className="text-red-600 hover:text-red-800 font-bold" aria-label="Remove">×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </Field>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label={t('detailsYear')}>
+              <input type="number" value={formData.year} onChange={(e) => update({ year: parseInt(e.target.value) })} className="admin-input" />
+            </Field>
+            <Field label={t('detailsAccent')}>
+              <input type="text" value={formData.accent} onChange={(e) => update({ accent: e.target.value })} className="admin-input" />
+            </Field>
+          </div>
+
+          <Field label={t('detailsUrl')}>
+            <input type="text" dir="ltr" placeholder="https://…" value={formData.externalUrl || ''} onChange={(e) => update({ externalUrl: e.target.value })} className="admin-input" />
+          </Field>
+
+          <Field label={t('detailsUrlLabel')}>
+            <input type="text" dir="ltr" placeholder="See it at Piece of History" value={formData.externalLabel?.en || ''} onChange={(e) => setLT('externalLabel', 'en', e.target.value)} className="admin-input mb-2" />
+            <input type="text" dir="rtl" placeholder="לסיכה באתר פיסת היסטוריה" value={formData.externalLabel?.he || ''} onChange={(e) => setLT('externalLabel', 'he', e.target.value)} className="admin-input" />
+          </Field>
+        </Section>
+
+        <div className="pt-2">
+          <button type="button" onClick={() => setConfirmDelete(true)} className="admin-btn-danger">
+            {t('deleteProject')}
+          </button>
         </div>
 
-        {/* OTHER */}
-        <div>
-          <h3 className="font-bold mb-3">Other Details</h3>
-          <input type="number" placeholder="Year" value={formData.year} onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) })} className="w-full p-2 border rounded mb-2" />
-          <input type="text" placeholder="Accent Color (hex)" value={formData.accent} onChange={(e) => setFormData({ ...formData, accent: e.target.value })} className="w-full p-2 border rounded mb-2" />
-          <input type="text" placeholder="External URL" value={formData.externalUrl || ''} onChange={(e) => setFormData({ ...formData, externalUrl: e.target.value })} className="w-full p-2 border rounded mb-2" />
-          <p className="text-xs text-ink-muted mb-2 mt-2">Button text for the external link (optional; empty = &quot;View live&quot;)</p>
-          <input type="text" placeholder="See it at Piece of History" value={formData.externalLabel?.en || ''} onChange={(e) => setFormData({ ...formData, externalLabel: { ...(formData.externalLabel || { en: '', he: '' }), en: e.target.value } })} className="w-full p-2 border rounded mb-2" />
-          <input type="text" dir="rtl" placeholder="לסיכה באתר פיסת היסטוריה" value={formData.externalLabel?.he || ''} onChange={(e) => setFormData({ ...formData, externalLabel: { ...(formData.externalLabel || { en: '', he: '' }), he: e.target.value } })} className="w-full p-2 border rounded" />
-        </div>
-
-        {/* BUTTONS */}
-        <div className="flex gap-3 mt-8">
-          <button type="submit" disabled={saving} className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving...' : 'Save Changes'}</button>
-          <button type="button" onClick={handleDelete} className="px-6 py-2 bg-red-600 text-white rounded hover:bg-red-700">Delete</button>
+        {/* STICKY SAVE BAR */}
+        <div className="fixed bottom-0 inset-x-0 z-30 bg-canvas/95 backdrop-blur border-t border-border">
+          <div className="max-w-2xl mx-auto px-4 md:px-8 py-3 flex items-center justify-between gap-3">
+            <span className={`text-sm ${dirty ? 'text-amber-700 font-medium' : 'text-ink-muted'}`} aria-live="polite">
+              {dirty ? t('unsaved') : justSaved ? t('allSaved') : ''}
+            </span>
+            <div className="flex items-center gap-2">
+              <button type="submit" disabled={saving || !dirty} className="admin-btn">
+                {saving ? t('saving') : t('save')}
+              </button>
+              <button type="button" disabled={saving} onClick={() => save(true)} className="admin-btn-primary">
+                {t('saveClose')}
+              </button>
+            </div>
+          </div>
         </div>
       </form>
+
+      <ConfirmDialog
+        isOpen={confirmDelete}
+        title={t('deleteProjectTitle')}
+        message={`${t('deleteProjectText')} (${formData.title.en})`}
+        confirmText={t('delete')}
+        cancelText={t('cancel')}
+        isDangerous
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   );
 }

@@ -78,3 +78,30 @@ export async function DELETE(
     return NextResponse.json({ error: 'Failed to delete project' }, { status: 500 });
   }
 }
+
+/** Quick toggles from the dashboard. Only the fields listed here can be changed. */
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ slug: string }> }
+) {
+  if (!(await requireAdmin())) {
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  try {
+    const { slug } = await params;
+    const body = await request.json();
+    if (typeof body.isPublished !== 'boolean') {
+      return NextResponse.json({ error: 'Expected { isPublished: boolean }' }, { status: 400 });
+    }
+    const projects = await getProjects();
+    const index = projects.findIndex((p: any) => p.slug === slug);
+    if (index === -1) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+    }
+    projects[index] = { ...projects[index], isPublished: body.isPublished };
+    await saveProjects(projects);
+    return NextResponse.json({ success: true, isPublished: body.isPublished });
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to update project' }, { status: 500 });
+  }
+}
