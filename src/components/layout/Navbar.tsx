@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Locale } from '@/lib/portfolio/types';
 
 interface NavbarProps {
@@ -13,6 +13,15 @@ interface NavbarProps {
 
 const INSTAGRAM_URL = 'https://www.instagram.com/shachar_moskovich/';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/shachar-moskovich-89ba76241/';
+
+const SITE_NAME: Record<Locale, string> = {
+  en: 'Shachar Moskovich',
+  he: 'שחר מוסקוביץ',
+};
+const CTA_LABEL: Record<Locale, string> = {
+  en: "Let's talk",
+  he: 'בואו נדבר',
+};
 
 function InstagramIcon() {
   return (
@@ -58,6 +67,7 @@ export function Navbar({ locale, showShop = true }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
   const isRtl = locale === 'he';
+  const displayFont = isRtl ? 'font-display-he' : 'font-display';
 
   // Gallery now lives inside Work; Shop only appears when it has products.
   const navItems = [
@@ -65,10 +75,26 @@ export function Navbar({ locale, showShop = true }: NavbarProps) {
     { label: { en: 'Illustration', he: 'איור' }, href: '/illustration' },
     ...(showShop ? [{ label: { en: 'Shop', he: 'חנות' }, href: '/shop' }] : []),
     { label: { en: 'About', he: 'אודות' }, href: '/about' },
-    { label: { en: 'Contact', he: 'יצירת קשר' }, href: '/contact' },
   ];
 
   const isActive = (href: string) => pathname.includes(href);
+  const otherLocaleHref = `/${locale === 'en' ? 'he' : 'en'}${pathname.replace(/^\/(en|he)/, '')}`;
+  const contactHref = `/${locale}/contact`;
+
+  // Full-screen menu: lock page scroll while open, close on Escape.
+  useEffect(() => {
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen]);
 
   return (
     <nav
@@ -76,25 +102,31 @@ export function Navbar({ locale, showShop = true }: NavbarProps) {
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <div className="px-5 md:px-10">
-        <div className="flex items-center justify-between h-16 md:h-20">
-          {/* LOGO (start corner) */}
-          <Link href={`/${locale}`} className="flex items-center shrink-0" aria-label="Home">
+        <div className="flex items-center justify-between h-16 md:h-20 gap-6">
+          {/* LOGO + NAME (start corner) */}
+          <Link
+            href={`/${locale}`}
+            className="flex items-center gap-3 shrink-0"
+            aria-label={SITE_NAME[locale]}
+            onClick={() => setIsOpen(false)}
+          >
             <img
               src="/logo.png"
-              alt="Shachar Moskovich"
+              alt=""
               className="h-9 w-9 md:h-11 md:w-11 object-contain"
             />
+            <span className={`${displayFont} text-xl md:text-2xl leading-none text-ink whitespace-nowrap`}>
+              {SITE_NAME[locale]}
+            </span>
           </Link>
 
           {/* Desktop Nav - Centered */}
-          <div className="hidden md:flex gap-12 items-center">
+          <div className="hidden md:flex gap-10 lg:gap-12 items-center">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={`/${locale}${item.href}`}
-                className={`text-lg transition-colors ${
-                  isRtl ? 'font-display-he' : 'font-display'
-                } ${
+                className={`text-lg transition-colors ${displayFont} ${
                   isActive(item.href)
                     ? 'text-accent font-medium underline decoration-2 underline-offset-8'
                     : 'text-ink-secondary hover:text-accent'
@@ -105,15 +137,15 @@ export function Navbar({ locale, showShop = true }: NavbarProps) {
             ))}
             {/* Language Toggle */}
             <Link
-              href={`/${locale === 'en' ? 'he' : 'en'}${pathname.replace(/^\/(en|he)/, '')}`}
-              className={`text-lg tracking-[0.1em] uppercase text-ink-secondary hover:text-accent transition-colors border-l border-border pl-12 ${locale === 'en' ? 'font-display-he' : 'font-display'}`}
+              href={otherLocaleHref}
+              className={`text-lg tracking-[0.1em] uppercase text-ink-secondary hover:text-accent transition-colors border-l border-border pl-10 lg:pl-12 ${locale === 'en' ? 'font-display-he' : 'font-display'}`}
             >
               {locale === 'en' ? 'עברית' : 'English'}
             </Link>
           </div>
 
-          {/* SOCIAL (end corner) - desktop */}
-          <div className="hidden md:flex items-center gap-4 shrink-0">
+          {/* SOCIAL + CTA (end corner) - desktop */}
+          <div className="hidden md:flex items-center gap-5 shrink-0">
             <a
               href={INSTAGRAM_URL}
               target="_blank"
@@ -132,71 +164,89 @@ export function Navbar({ locale, showShop = true }: NavbarProps) {
             >
               <LinkedInIcon />
             </a>
+            <Link
+              href={contactHref}
+              className={`${displayFont} text-lg leading-none rounded-full bg-accent text-white px-6 py-3 hover:bg-ink transition-colors`}
+            >
+              {CTA_LABEL[locale]}
+            </Link>
           </div>
 
-          {/* Mobile right side: Instagram + Menu button */}
-          <div className="md:hidden flex items-center gap-4">
-            <a
-              href={INSTAGRAM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-              className="text-ink-secondary hover:text-accent transition-colors"
-            >
-              <InstagramIcon />
-            </a>
-            <a
-              href={LINKEDIN_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="LinkedIn"
-              className="text-ink-secondary hover:text-accent transition-colors"
-            >
-              <LinkedInIcon />
-            </a>
+          {/* Mobile: menu button */}
+          <button
+            onClick={() => setIsOpen(true)}
+            className="md:hidden flex flex-col gap-1.5 p-2 -m-2"
+            aria-label="Open menu"
+            aria-expanded={isOpen}
+          >
+            <span className="w-6 h-0.5 bg-ink" />
+            <span className="w-6 h-0.5 bg-ink" />
+            <span className="w-6 h-0.5 bg-ink" />
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile: full-screen menu */}
+      {isOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-50 bg-canvas flex flex-col px-5 pb-8"
+          dir={isRtl ? 'rtl' : 'ltr'}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="flex items-center justify-between h-16 shrink-0">
+            <span className={`${displayFont} text-xl leading-none text-ink`}>{SITE_NAME[locale]}</span>
             <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="flex flex-col gap-1.5"
-              aria-label="Toggle menu"
+              onClick={() => setIsOpen(false)}
+              className="relative w-6 h-6 p-2 -m-2"
+              aria-label="Close menu"
             >
-              <span className={`w-5 h-0.5 bg-ink transition-all ${isOpen ? 'rotate-45 translate-y-2' : ''}`} />
-              <span className={`w-5 h-0.5 bg-ink transition-opacity ${isOpen ? 'opacity-0' : ''}`} />
-              <span className={`w-5 h-0.5 bg-ink transition-all ${isOpen ? '-rotate-45 -translate-y-2' : ''}`} />
+              <span className="absolute left-0 top-1/2 w-6 h-0.5 bg-ink rotate-45" />
+              <span className="absolute left-0 top-1/2 w-6 h-0.5 bg-ink -rotate-45" />
             </button>
           </div>
-        </div>
 
-        {/* Mobile Menu */}
-        {isOpen && (
-          <div className="md:hidden pb-4 space-y-3 border-t border-border pt-4">
+          <div className="flex-1 flex flex-col justify-center gap-5 overflow-y-auto">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={`/${locale}${item.href}`}
                 onClick={() => setIsOpen(false)}
-                className={`block text-base transition-colors ${
-                  isRtl ? 'font-display-he' : 'font-display'
-                } ${
-                  isActive(item.href)
-                    ? 'text-accent font-medium'
-                    : 'text-ink-secondary hover:text-accent'
+                className={`${displayFont} text-5xl leading-tight transition-colors ${
+                  isActive(item.href) ? 'text-accent' : 'text-ink hover:text-accent'
                 }`}
               >
                 {item.label[locale]}
               </Link>
             ))}
-            <div className="border-t border-border pt-3">
-              <Link
-                href={`/${locale === 'en' ? 'he' : 'en'}${pathname.replace(/^\/(en|he)/, '')}`}
-                onClick={() => setIsOpen(false)}
-                className={`text-base tracking-[0.1em] uppercase text-ink-secondary hover:text-accent transition-colors ${locale === 'en' ? 'font-display-he' : 'font-display'}`}
-              >
-                {locale === 'en' ? 'עברית' : 'English'}
-              </Link>
+            <Link
+              href={contactHref}
+              onClick={() => setIsOpen(false)}
+              className={`${displayFont} mt-4 self-start rounded-full bg-accent text-white text-2xl leading-none px-8 py-4`}
+            >
+              {CTA_LABEL[locale]}
+            </Link>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-border pt-5 shrink-0">
+            <Link
+              href={otherLocaleHref}
+              onClick={() => setIsOpen(false)}
+              className={`text-xl tracking-[0.1em] uppercase text-ink-secondary hover:text-accent transition-colors ${locale === 'en' ? 'font-display-he' : 'font-display'}`}
+            >
+              {locale === 'en' ? 'עברית' : 'English'}
+            </Link>
+            <div className="flex items-center gap-5 text-ink-secondary">
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                <InstagramIcon />
+              </a>
+              <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                <LinkedInIcon />
+              </a>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </nav>
   );
 }

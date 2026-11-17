@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { getProjects } from "@/lib/blob-data";
 import type { Locale, ProjectMeta } from "@/lib/portfolio/types";
-import Link from "next/link";
+import { IllustrationGrid } from "@/components/portfolio/IllustrationGrid";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
@@ -42,30 +42,7 @@ export default async function IllustrationPage({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8">
-            {projects.map((p) => (
-              <Link
-                key={p.slug}
-                href={`/${locale}/portfolio/${p.slug}`}
-                className="group relative block aspect-square overflow-hidden rounded border border-border bg-surface hover:border-accent hover:shadow-lg transition-all duration-300"
-              >
-                {p.image && (
-                  <img
-                    src={p.image}
-                    alt={p.title[locale]}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
-                  <h3 className={`text-2xl md:text-3xl tracking-tight text-white ${
-                    p.title[locale].match(/[\u0590-\u05FF]/) ? "font-display-he" : "font-display"
-                  }`}>
-                    {p.title[locale]}
-                  </h3>
-                </div>
-              </Link>
-            ))}
-          </div>
+          <IllustrationGrid projects={projects} locale={locale} />
         )}
       </section>
     </main>

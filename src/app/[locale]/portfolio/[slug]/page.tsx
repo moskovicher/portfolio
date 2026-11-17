@@ -8,6 +8,7 @@ import { CaseStudyImages } from '@/components/portfolio/CaseStudyImages';
 import { ProjectBlocks } from '@/components/portfolio/ProjectBlocks';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
+import { ScrollProgress } from '@/components/ui/ScrollProgress';
 import type { ProjectMeta } from '@/lib/portfolio/types';
 
 const paragraphs = (text?: string) =>
@@ -148,6 +149,7 @@ async function CaseStudy({
   if (built) {
     return (
       <main className="bg-canvas text-ink min-h-screen" dir={isRtl ? 'rtl' : 'ltr'} style={mainStyle}>
+      <ScrollProgress />
         <div className="max-w-[1060px] mx-auto px-5 md:px-10 pt-8 pb-6">{titleBlock}</div>
         <ProjectBlocks blocks={blocks} locale={locale} />
         <div className="max-w-[1060px] mx-auto px-5 md:px-10 pt-10 pb-24 flex flex-col gap-12">{footer}</div>
@@ -157,6 +159,7 @@ async function CaseStudy({
 
   return (
     <main className="bg-canvas text-ink min-h-screen" dir={isRtl ? 'rtl' : 'ltr'}>
+      <ScrollProgress />
       <div className="max-w-[1060px] mx-auto px-5 md:px-10 pt-8 pb-24 flex flex-col gap-12 md:gap-16">
         {/* TITLE */}
         <div className="flex flex-col gap-5">
@@ -261,6 +264,7 @@ export default async function PortfolioDetailPage({
 
   return (
     <main className="bg-canvas text-ink min-h-screen" dir={isRtl ? 'rtl' : 'ltr'}>
+      <ScrollProgress />
       <div className="max-w-site mx-auto px-5 md:px-10">
         {/* HEADER SECTION — condensed */}
         <div className="pt-8 md:pt-10 pb-4 md:pb-5 border-b border-border">

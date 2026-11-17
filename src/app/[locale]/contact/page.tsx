@@ -15,6 +15,10 @@ export default async function ContactPage({
   const isRtl = locale === "he";
 
   const title = locale === "he" ? "דברו איתי" : "Let's talk";
+  const openTo =
+    locale === "he"
+      ? "פתוחה לעבודות מיתוג ועיצוב גרפי, הזמנות איור אישיות ואיור חי באירועים."
+      : "Open to brand and graphic design, custom illustration commissions, and live illustration at events.";
   const labels = {
     name: locale === "he" ? "שם" : "Name",
     email: locale === "he" ? "אימייל" : "Email",
@@ -31,6 +35,7 @@ export default async function ContactPage({
         <h1 className={`font-display text-5xl md:text-7xl leading-[0.95] tracking-tight mb-12 text-center ${isRtl ? "font-display-he" : ""}`}>
           {title}
         </h1>
+        <p className="-mt-6 mb-10 text-center text-ink-secondary text-base md:text-lg leading-relaxed">{openTo}</p>
         <ContactForm labels={labels} />
       </section>
     </main>

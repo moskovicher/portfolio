@@ -1,4 +1,6 @@
 import { Navbar } from '@/components/layout/Navbar';
+import { Footer } from '@/components/layout/Footer';
+import { CustomCursor } from '@/components/ui/CustomCursor';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import type { Locale } from '@/lib/portfolio/types';
@@ -25,6 +27,8 @@ export default async function LocaleLayout({
     <>
       <Navbar locale={locale as Locale} showShop={showShop} />
       {children}
+      <Footer locale={locale as Locale} />
+      <CustomCursor viewLabel={locale === 'he' ? 'צפייה' : 'View'} />
     </>
   );
 }

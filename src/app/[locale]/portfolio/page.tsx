@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { getProjects } from "@/lib/blob-data";
 import type { Locale, ProjectMeta } from "@/lib/portfolio/types";
-import Link from "next/link";
+import { CaseStudyCard } from "@/components/portfolio/CaseStudyCard";
+import { Reveal } from "@/components/ui/Reveal";
 import { BrainLine } from "@/components/portfolio/BrainLine";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }) {
@@ -61,35 +62,10 @@ export default async function PortfolioIndexPage({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-16">
-            {projects.map((p) => (
-              <Link
-                key={p.slug}
-                href={`/${locale}/portfolio/${p.slug}`}
-                className="group flex flex-col gap-3.5 text-ink no-underline"
-              >
-                <div className="aspect-[4/3] overflow-hidden rounded-md bg-surface">
-                  {p.image && (
-                    <img
-                      src={p.image}
-                      alt={p.title[locale]}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                    />
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                  <h3 className="text-2xl md:text-[26px] font-extrabold tracking-tight m-0 group-hover:text-accent transition-colors">
-                    {p.title[locale]}
-                  </h3>
-                  {p.award?.[locale] && (
-                    <span className="text-[13px] font-bold text-accent border-[1.5px] border-accent rounded-full px-3 py-1">
-                      {p.award[locale]}
-                    </span>
-                  )}
-                </div>
-                {p.subtitle?.[locale] && (
-                  <p className="-mt-1 text-base text-ink-secondary m-0">{p.subtitle[locale]}</p>
-                )}
-              </Link>
+            {projects.map((p, i) => (
+              <Reveal key={p.slug} delay={(i % 2) * 120}>
+                <CaseStudyCard project={p} locale={locale} />
+              </Reveal>
             ))}
           </div>
         )}
