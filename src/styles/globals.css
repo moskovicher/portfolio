@@ -63,3 +63,41 @@ h1, h2, h3, h4, h5, h6 {
 @media (prefers-reduced-motion: reduce) {
   .brain-draw path { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Desktop custom cursor: hide the system arrow, but keep it for form fields. */
+html.has-custom-cursor,
+html.has-custom-cursor a,
+html.has-custom-cursor button,
+html.has-custom-cursor img,
+html.has-custom-cursor label,
+html.has-custom-cursor summary {
+  cursor: none;
+}
+html.has-custom-cursor input,
+html.has-custom-cursor textarea,
+html.has-custom-cursor select {
+  cursor: text;
+}
+
+/* ---------- Admin interface ---------- */
+@layer components {
+  .admin-card { @apply border border-border rounded-xl bg-surface; }
+  .admin-btn { @apply inline-flex items-center justify-center gap-2 rounded-full border border-border bg-canvas px-4 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed; }
+  .admin-btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-full border border-transparent bg-accent px-5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-ink disabled:opacity-50 disabled:cursor-not-allowed; }
+  .admin-btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-full border border-transparent bg-ink px-4 py-1.5 text-sm font-medium text-canvas transition-opacity hover:opacity-80 disabled:opacity-50; }
+  .admin-btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-full border border-red-300 bg-red-50 px-4 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50; }
+  .admin-input { @apply w-full rounded-lg border border-border bg-white px-3 py-2 text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent; }
+  .admin-badge { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .admin-badge-pub { @apply bg-emerald-100 text-emerald-800; }
+  .admin-badge-draft { @apply bg-stone-200 text-stone-600; }
+}
+
+/* Admin fonts: same families as the public site everywhere, including form controls. */
+.admin-root :is(input, textarea, select, button) { font-family: inherit; }
+.admin-root.admin-he { font-family: 'Heebo', 'DM Sans', sans-serif; }
+.admin-root.admin-he .font-display { font-family: 'Tushia2', serif; }
+
+/* Form controls don't inherit the page font by default; make them match the site everywhere. */
+input, textarea, select, button {
+  font-family: inherit;
+}
