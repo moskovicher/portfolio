@@ -4,6 +4,7 @@ import { getCommissions } from '@/lib/blob-data';
 import { requireAdmin } from '@/lib/auth';
 import { ProjectGalleryLightbox } from '@/components/portfolio/ProjectGalleryLightbox';
 import Link from 'next/link';
+import { alternatesFor, openGraphFor, SITE_NAME } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,9 +13,14 @@ export async function generateMetadata({ params }: { params: Promise<{ work: str
   const all = await getCommissions();
   const commission = all.find((c: any) => c.slug === work);
   if (!commission) return { title: 'Not found' };
+  const title = commission.title[locale];
+  const description = commission.description[locale];
+  const path = `/portfolio/commissions/${work}`;
   return {
-    title: commission.title[locale],
-    description: commission.description[locale],
+    title,
+    description,
+    alternates: alternatesFor(locale, path),
+    openGraph: openGraphFor(locale, path, `${title} | ${SITE_NAME[locale]}`, description),
   };
 }
 

@@ -81,7 +81,7 @@ export function Navbar({ locale, showShop = true }: NavbarProps) {
           <Link href={`/${locale}`} className="flex items-center shrink-0" aria-label="Home">
             <img
               src="/logo.png"
-              alt="Shachar Moskovich"
+              alt={locale === 'he' ? 'שחר מוסקוביץ' : 'Shachar Moskovich'}
               className="h-9 w-9 md:h-11 md:w-11 object-contain"
             />
           </Link>

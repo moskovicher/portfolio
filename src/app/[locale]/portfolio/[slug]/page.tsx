@@ -9,6 +9,7 @@ import { ProjectBlocks } from '@/components/portfolio/ProjectBlocks';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import type { ProjectMeta } from '@/lib/portfolio/types';
+import { alternatesFor, openGraphFor, SITE_NAME } from '@/lib/seo';
 
 const paragraphs = (text?: string) =>
   (text || '').split(/\n+/).map((s) => s.trim()).filter(Boolean);
@@ -233,9 +234,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   if (!project) return { title: 'Not found' };
 
+  const title = project.title[locale];
+  const description = project.subtitle?.[locale] || project.description[locale];
+  const path = `/portfolio/${slug}`;
   return {
-    title: project.title[locale],
-    description: project.subtitle?.[locale] || project.description[locale],
+    title,
+    description,
+    alternates: alternatesFor(locale, path),
+    openGraph: openGraphFor(locale, path, `${title} | ${SITE_NAME[locale]}`, description, project.image || undefined),
   };
 }
 

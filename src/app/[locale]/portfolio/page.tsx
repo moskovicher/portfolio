@@ -3,11 +3,20 @@ import { getProjects } from "@/lib/blob-data";
 import type { Locale, ProjectMeta } from "@/lib/portfolio/types";
 import Link from "next/link";
 import { BrainLine } from "@/components/portfolio/BrainLine";
+import { HOME_META, alternatesFor, openGraphFor } from "@/lib/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "portfolio" });
-  return { title: t("workTitle"), description: t("heroRole") };
+  const { title, description } = HOME_META[locale];
+  const projects = await getProjects();
+  const cover = projects.find((p) => p.isPublished && p.caseStudy && p.image)?.image;
+  return {
+    // The home page title leads with her name, so it is used as-is (no template).
+    title: { absolute: title },
+    description,
+    alternates: alternatesFor(locale, "/portfolio"),
+    openGraph: openGraphFor(locale, "/portfolio", title, description, cover),
+  };
 }
 
 export default async function PortfolioIndexPage({
@@ -32,9 +41,9 @@ export default async function PortfolioIndexPage({
       {/* HERO */}
       <section className="max-w-site mx-auto px-5 md:px-10 pt-12 md:pt-24 pb-12 md:pb-20 grid md:grid-cols-2 gap-10 md:gap-12 items-center">
         <div>
-          <p className={`${displayFont} text-[42px] md:text-[72px] leading-[1.12] whitespace-pre-line`}>
+          <h1 className={`${displayFont} text-[42px] md:text-[72px] leading-[1.12] whitespace-pre-line font-normal`}>
             {t("heroLine")}
-          </p>
+          </h1>
           <p className="mt-6 md:mt-7 text-lg text-ink-secondary font-semibold tracking-wide">
             {t("heroRole")}
           </p>

@@ -1,10 +1,23 @@
 import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/lib/portfolio/types";
+import { alternatesFor, openGraphFor } from "@/lib/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "portfolio" });
-  return { title: t("aboutTitle"), description: "About Shachar" };
+  const title =
+    locale === "he"
+      ? "על שחר מוסקוביץ | מעצבת גרפית ומאיירת"
+      : "About Shachar Moskovich | Graphic Designer & Illustrator";
+  const description =
+    locale === "he"
+      ? "שחר מוסקוביץ, מעצבת גרפית ומאיירת עם רקע במחקר מדעי המוח באוניברסיטה העברית. מיתוג, איור, קונספט ואיור חי באירועים."
+      : "Shachar Moskovich is a graphic designer and illustrator with a background in neuroscience research at the Hebrew University. Branding, illustration, concept design and live event illustration.";
+  return {
+    title: { absolute: title },
+    description,
+    alternates: alternatesFor(locale, "/about"),
+    openGraph: openGraphFor(locale, "/about", title, description),
+  };
 }
 
 // Animated self-portrait, hosted on Cloudinary.

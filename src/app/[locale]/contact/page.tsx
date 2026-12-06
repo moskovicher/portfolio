@@ -1,10 +1,21 @@
 import type { Locale } from "@/lib/portfolio/types";
 import { ContactForm } from "@/components/contact/ContactForm";
+import { alternatesFor, openGraphFor, SITE_NAME } from "@/lib/seo";
 
-export const metadata = {
-  title: "Contact",
-  description: "Get in touch",
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }) {
+  const { locale } = await params;
+  const title = locale === "he" ? "יצירת קשר" : "Contact";
+  const description =
+    locale === "he"
+      ? "להזמנת איור, מיתוג או איור חי לאירוע, דברו עם שחר מוסקוביץ."
+      : "For illustration, branding or live event illustration, get in touch with Shachar Moskovich.";
+  return {
+    title,
+    description,
+    alternates: alternatesFor(locale, "/contact"),
+    openGraph: openGraphFor(locale, "/contact", `${title} | ${SITE_NAME[locale]}`, description),
+  };
+}
 
 export default async function ContactPage({
   params,

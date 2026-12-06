@@ -2,11 +2,22 @@ import { getTranslations } from "next-intl/server";
 import { getProjects } from "@/lib/blob-data";
 import type { Locale, ProjectMeta } from "@/lib/portfolio/types";
 import Link from "next/link";
+import { alternatesFor, openGraphFor, SITE_NAME } from "@/lib/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "portfolio" });
-  return { title: t("illustrationTitle") };
+  const title = t("illustrationTitle");
+  const description =
+    locale === "he"
+      ? "איורים, כריכות ספרים, קומיקס ואיורים מוזמנים מאת שחר מוסקוביץ."
+      : "Illustrations, book covers, comics and commissioned artwork by Shachar Moskovich.";
+  return {
+    title,
+    description,
+    alternates: alternatesFor(locale, "/illustration"),
+    openGraph: openGraphFor(locale, "/illustration", `${title} | ${SITE_NAME[locale]}`, description),
+  };
 }
 
 export default async function IllustrationPage({
