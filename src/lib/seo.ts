@@ -19,9 +19,9 @@ export const HOME_META: Record<Locale, { title: string; description: string }> =
       'תיק העבודות של שחר מוסקוביץ: מיתוג, איור, כריכות ספרים, קונספט ואיור חי באירועים. פעם חקרתי מוחות, היום אני משתמשת בשלי.',
   },
   en: {
-    title: 'Shachar Moskovich | Graphic Designer, Illustrator & Art Director',
+    title: 'Shachar Moskovich | Graphic Designer & Illustrator',
     description:
-      'Portfolio of Shachar Moskovich, an Israeli illustrator and art director: branding, illustration, book covers, concept design and live event illustration.',
+      'Portfolio of Shachar Moskovich, an Israeli graphic designer and illustrator: branding, illustration, book covers, concept design and live event illustration.',
   },
 };
 
@@ -80,8 +80,8 @@ export function personJsonLd(locale: Locale) {
     url: localeUrl(locale, '/portfolio'),
     jobTitle:
       locale === 'he'
-        ? 'מעצבת גרפית, מאיירת וארט דיירקטורית'
-        : 'Graphic Designer, Illustrator and Art Director',
+        ? 'מעצבת גרפית, מאיירת'
+        : 'Graphic Designer, Illustrator',
     alumniOf: {
       '@type': 'CollegeOrUniversity',
       name: locale === 'he' ? 'האוניברסיטה העברית בירושלים' : 'The Hebrew University of Jerusalem',
