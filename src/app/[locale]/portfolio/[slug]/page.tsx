@@ -234,8 +234,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   if (!project) return { title: 'Not found' };
 
-  const title = project.title[locale];
-  const description = project.subtitle?.[locale] || project.description[locale];
+  const isNili = slug === 'nili';
+const title = isNili
+  ? locale === 'he'
+    ? 'סמל ניל״י | חיטה בין השורות'
+    : 'NILI Emblem | Wheat Between the Lines'
+  : project.title[locale];
+  const description = isNili
+  ? locale === 'he'
+    ? 'סמל מחתרת ניל״י, חיטה בין השורות. עיצוב הסמל שזכה במקום הראשון בתחרות של פיסת היסטוריה, מתוך יותר מ-200 הגשות.'
+    : 'The NILI underground emblem, Wheat Between the Lines. The winning design in the Piece of History competition, first prize out of 200+ entries.'
+  : project.subtitle?.[locale] || project.description[locale];
   const path = `/portfolio/${slug}`;
   return {
     title,
