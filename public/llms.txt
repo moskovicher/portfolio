@@ -1,11 +1,9 @@
 # Shachar Moskovich — shachart.com
-
 > Portfolio of Shachar Moskovich, an Israeli graphic designer and illustrator. The site presents selected graphic design and illustration work, including branding, illustration, book covers, concept design and live event illustration.
 
 ## Pages
-
 - [Portfolio](https://www.shachart.com/en/portfolio): Selected graphic design and illustration projects, including branding, book covers, concept design and live event illustration.
 - [About](https://www.shachart.com/en/about): About Shachar Moskovich, a graphic designer and illustrator based in Israel.
 - [Illustration](https://www.shachart.com/en/illustration): A collection of illustrations by Shachar Moskovich.
-- [Contact](https://www.shachart.com/en/contact): Contact Shachar Moskovich about a project. Email: shachargorenart@gmail.com; Instagram: @shachar_moskovich.
-- [NILI — Wheat Between the Lines](https://www.shachart.com/en/portfolio/nili): The NILI case study, "Wheat Between the Lines": a pin for Piece of History, awarded 1st prize.
+- [Contact](https://www.shachart.com/en/contact): Contact Shachar Moskovich about a project. Instagram: @shachar_moskovich.
+- [NILI — Wheat Between the Lines](https://www.shachart.com/en/portfolio/nili): The NILI case study, "Wheat Between the Lines", a pin for Piece of History, awarded 1st prize.
