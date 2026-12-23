@@ -14,12 +14,12 @@ export const SITE_NAME: Record<Locale, string> = {
 /** Title and description for the home (Work) page, the one Google shows for her name. */
 export const HOME_META: Record<Locale, { title: string; description: string }> = {
   he: {
-    title: 'שחר מוסקוביץ | מעצבת גרפית, מאיירת וארט דיירקטורית',
+    title: 'שחר מוסקוביץ | עיצוב גרפי, איור ומיתוג',
     description:
       'תיק העבודות של שחר מוסקוביץ: מיתוג, איור, כריכות ספרים, קונספט ואיור חי באירועים. פעם חקרתי מוחות, היום אני משתמשת בשלי.',
   },
   en: {
-    title: 'Shachar Moskovich | Graphic Designer & Illustrator',
+    title: 'Shachar Moskovich | Graphic Design, Illustration and Branding',
     description:
       'Portfolio of Shachar Moskovich, an Israeli graphic designer and illustrator: branding, illustration, book covers, concept design and live event illustration.',
   },
